@@ -171,6 +171,15 @@ export async function startDesktop(src: DesktopSource, workDir: string, opts: De
 
   const events: ActionEvent[] = [];
   const now = () => Date.now() - t0;
+  /** Log `ev`, then send its input. agent-desktop lands the input partway through the command (measured
+   * with 1.4.1: the window changes ~300ms into a ~500ms click), so the time is the command's midpoint;
+   * logged at its start, markers and captions ran ~0.3s ahead of the screen. A failed command keeps the start. */
+  const input = async (ev: Omit<ActionEvent, "tMs">, send: () => Promise<unknown>) => {
+    const e: ActionEvent = { ...ev, tMs: now() };
+    events.push(e);
+    await send();
+    e.tMs = Math.round((e.tMs + now()) / 2);
+  };
 
   const resolveRef = async (t: DesktopTarget | string): Promise<string> => {
     if (typeof t === "string") return t; // already a qualified ref (from find, or `session observe`)
@@ -243,14 +252,11 @@ export async function startDesktop(src: DesktopSource, workDir: string, opts: De
           await guard();
           // One fill must not run several commands: a command that opens a window would take the rest of the keys.
           if (optIn && step.action === "fill" && /[\r\n]/.test(step.value)) throw new Error("APP_NOT_ALLOWED: a fill into a shell must not contain a newline; send it with a separate press return");
-          // Timed after the checks, right before the input, so markers and captions meet the action.
-          events.push({
-            tMs: now(), kind: step.action === "fill" ? "type" : "click", label: JSON.stringify(step.target), caption, rect,
+          // Timed after the checks, around the input, so markers and captions meet the action.
+          await input({
+            kind: step.action === "fill" ? "type" : "click", label: JSON.stringify(step.target), caption, rect,
             point, zoom: step.zoom, redact: step.redact,
-          });
-          if (step.action === "click") await ad("click", ref);
-          else if (step.action === "fill") await ad("type", ref, step.value);
-          else await ad("select", ref, step.value);
+          }, () => step.action === "click" ? ad("click", ref) : step.action === "fill" ? ad("type", ref, step.value) : ad("select", ref, step.value));
           break;
         }
         case "scroll": {
@@ -260,9 +266,8 @@ export async function startDesktop(src: DesktopSource, workDir: string, opts: De
           await guard();
           const amount = Math.max(1, Math.round((step.px ?? 300) / 100));
           const before = await scrollbarValues();
-          events.push({ tMs: now(), kind: "scroll", label: JSON.stringify(step.target), caption, point });
           try {
-            await ad("scroll", ref, "--direction", step.direction ?? "down", "--amount", String(amount));
+            await input({ kind: "scroll", label: JSON.stringify(step.target), caption, point }, () => ad("scroll", ref, "--direction", step.direction ?? "down", "--amount", String(amount)));
           } catch (e) {
             // ponytail: agent-desktop 1.0.2 reports ACTION_FAILED for WebKit views (Tauri/Pake apps) whose
             // scroll lands asynchronously, although the view did move (measured). Trust the window's
@@ -276,11 +281,10 @@ export async function startDesktop(src: DesktopSource, workDir: string, opts: De
         }
         case "press":
           await guard({ press: true });
-          events.push({ tMs: now(), kind: "press", label: step.key, caption });
           // Not --window-id: agent-desktop then sends keys only while that window is the active one,
           // which a headless recording in the background never is (measured). The guard above makes the
           // recorded window the app's only keyboard candidate; two instances of the app fail as AMBIGUOUS_TARGET.
-          await ad("press", step.key, "--app", app);
+          await input({ kind: "press", label: step.key, caption }, () => ad("press", step.key, "--app", app));
           break;
         case "wait":
           events.push({ tMs: now(), kind: "wait", caption });
