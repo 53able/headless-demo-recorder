@@ -30,7 +30,7 @@ description: ブラウザや macOS アプリをヘッドレスで操作しなが
 | `check <scenario>` | R0 | シナリオを検証する。何も起動しない |
 | `plan <project-dir> [--scenario s] [--edit e]` | R0 | `render` が書き込む編集領域を表示する |
 | `inspect <project-dir> [--video f]` | R0 | アクションごとに1コマ並べたコンタクトシートを作る。`--video` を省くと元の録画（`capture.mp4`）を使い、字幕もマーカーも映らない |
-| `render <project-dir> [--scenario s] [--edit e] [--out f]` | R1 | プロジェクトと出力ファイルを再生成する。`--edit` を渡すと `--scenario` の `edit` の代わりにそれを使う。既存の出力は `--force` がない限り上書きしない |
+| `render <project-dir> [--scenario s] [--edit e] [--out f]` | R1 | プロジェクトと出力ファイルを再生成する。`--edit` を渡すと `--scenario` の `edit` の代わりにそれを使う。出力の隣に軽量版 `<base>.light.mp4`（幅 1280px 以下、CRF 28）も必ず作り、`lightPath` で返す。既存の出力（軽量版を含む）は `--force` がない限り上書きしない |
 | `capture <scenario>` | R2 | アプリまたはページを起動・操作し、録画する |
 | `run <scenario>` | R2 | check → capture → render → inspect を順に実行する |
 | `session start <scenario> [--group g] [--idle-timeout 秒] [--allow-origin o] [--allow-app id]` | R2 | 録画を開始して開いたままにする（browser / desktop）。シナリオの `steps` があれば先に実行する |
@@ -65,7 +65,8 @@ description: ブラウザや macOS アプリをヘッドレスで操作しなが
    - 字幕が読める。
    - 個人情報が映っていない。
    - `inspect` の `timelineEdited` が `true` なら、書き出しにトリムか早送りがある。コマの時刻は、`render` が `render.json` に残した区間を通して書き出しの時刻に換算してある。`note` が「approximate」を含むときは、`render` をやり直してから `inspect` する。
-6. 修正は再録画せずに行う。`events.json`（タイミング、字幕、座標）またはシナリオの `edit` を直し、`render <project-dir> --scenario <file> --force` で再生成してから、もう一度 `inspect` する。
+6. 利用者に結果を伝えるときは、`outputPath` と `lightPath`（軽量版）の両方のパスを示す。
+7. 修正は再録画せずに行う。`events.json`（タイミング、字幕、座標）またはシナリオの `edit` を直し、`render <project-dir> --scenario <file> --force` で再生成してから、もう一度 `inspect` する。
 
 ## 操作の種類
 
