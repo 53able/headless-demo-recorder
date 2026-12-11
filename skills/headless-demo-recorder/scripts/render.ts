@@ -31,7 +31,7 @@ async function openscreen(args: string[], label: string, timeoutMs = 15 * 60_000
 /** `timelineEdited`: trim or speed regions changed the timeline, so export times no longer map
  * 1:1 to capture times (not eligible for automatic acceptance). */
 export type RenderResult = {
-  projectPath: string; outputPath: string; durationMs: number; width: number; height: number; zooms: number; annotations: number;
+  projectPath: string; outputPath: string; lightPath: string; durationMs: number; width: number; height: number; zooms: number; annotations: number;
   markers: number; trimRegions: number; speedRegions: number; timelineEdited: boolean;
 };
 
@@ -90,12 +90,28 @@ export async function videoWithMarkers(projDir: string, capture: CaptureResult, 
   return { videoPath: marked, burned: markers.length };
 }
 
+/** Path of the lightweight copy that every render writes next to its output: `<base>.light.mp4`. */
+export const lightPathFor = (outPath: string): string => outPath.replace(/\.(mp4|gif)$/i, "") + ".light.mp4";
+
+/** ffmpeg argv for the lightweight copy: H.264 at most 1280px wide (never upscaled), CRF 28, AAC 96k if there is audio. */
+export function lightArgs(input: string, output: string): string[] {
+  return [
+    "-y", "-v", "error", "-i", input, "-map", "0:v:0", "-map", "0:a?",
+    "-vf", "scale='trunc(min(1280,iw)/2)*2':-2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "28", "-pix_fmt", "yuv420p",
+    "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", output,
+  ];
+}
+
 /** Compile edits into a .openscreen project next to the captured media and export it.
  * Re-runnable: it only reads capture.mp4/events and rewrites the project + output. */
 export async function render(projDir: string, name: string, capture: CaptureResult, plan: EditPlan, output: Output, opts: { force?: boolean; patch?: EditorPatch } = {}): Promise<RenderResult> {
   const outPath = resolve(output.path);
-  if (!opts.force && (await access(outPath).then(() => true, () => false))) {
-    throw new ToolError("render", "OUTPUT_EXISTS", `${outPath} already exists`, "after-fix", "pass --force to overwrite, or change output.path");
+  const lightPath = lightPathFor(outPath);
+  if (lightPath === outPath) throw new ToolError("render", "OUTPUT_INVALID", `${outPath} would collide with its lightweight copy`, "after-fix", "do not end output.path with .light.mp4");
+  for (const p of [outPath, lightPath]) {
+    if (!opts.force && (await access(p).then(() => true, () => false))) {
+      throw new ToolError("render", "OUTPUT_EXISTS", `${p} already exists`, "after-fix", "pass --force to overwrite, or change output.path");
+    }
   }
   const patch = opts.patch ?? compileEditor(capture, plan);
   const { videoPath: video, burned } = await videoWithMarkers(projDir, capture, patch.markers);
@@ -137,6 +153,8 @@ export async function render(projDir: string, name: string, capture: CaptureResu
   const st = await stat(outPath);
   if (st.size === 0) throw new ToolError("render", "EMPTY_OUTPUT", `export produced an empty file: ${outPath}`, "after-fix");
   const probe = await ffprobe(outPath);
+  log(`lightweight copy → ${lightPath}`);
+  await runOk("ffmpeg", lightArgs(outPath, lightPath));
   // The effective regions as OpenScreen exported them: `style` is merged last and may replace them.
   // Guarded because `style` is free-form; a non-array would otherwise crash `inspect`.
   const timeline: RenderRecord["timeline"] = {
@@ -144,7 +162,7 @@ export async function render(projDir: string, name: string, capture: CaptureResu
     speedRegions: Array.isArray(project.editor.speedRegions) ? project.editor.speedRegions : [],
   };
   const result: RenderResult = {
-    projectPath, outputPath: outPath, durationMs: probe.durationMs, width: probe.width, height: probe.height, zooms: patch.zoomRegions.length, annotations: patch.annotationRegions.length,
+    projectPath, outputPath: outPath, lightPath, durationMs: probe.durationMs, width: probe.width, height: probe.height, zooms: patch.zoomRegions.length, annotations: patch.annotationRegions.length,
     markers: burned, trimRegions: timeline.trimRegions.length, speedRegions: timeline.speedRegions.length,
     timelineEdited: timeline.trimRegions.length + timeline.speedRegions.length > 0,
   };

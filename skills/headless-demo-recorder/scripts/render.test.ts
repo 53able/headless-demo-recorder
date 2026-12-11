@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { burnMarkers, syncCursorSidecar, videoWithMarkers } from "./render.ts";
-import { runOk } from "./exec.ts";
+import { burnMarkers, lightArgs, lightPathFor, syncCursorSidecar, videoWithMarkers } from "./render.ts";
+import { ffprobe, runOk } from "./exec.ts";
 import type { CaptureResult } from "./types.ts";
 
 const capture = (videoPath: string, realCursor = false): CaptureResult => ({
@@ -68,6 +68,23 @@ test("burnMarkers: ring edge is yellow inside the span only; videoWithMarkers dr
     expect(await readFile(marked).then(() => true, () => false)).toBe(true);
     expect(await videoWithMarkers(projDir, cap, [])).toEqual({ videoPath: src, burned: 0 });
     expect(await readFile(marked).then(() => true, () => false)).toBe(false);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("lightweight copy: named next to the output, smaller and never wider than 1280px", async () => {
+  expect(lightPathFor("/o/demo.mp4")).toBe("/o/demo.light.mp4");
+  expect(lightPathFor("/o/demo.GIF")).toBe("/o/demo.light.mp4");
+  const dir = await mkdtemp(join(tmpdir(), "hdr-light-"));
+  try {
+    const src = join(dir, "src.mp4"), light = join(dir, "src.light.mp4");
+    await runOk("ffmpeg", ["-y", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=1921x1080:d=1:r=30", "-c:v", "libx264", "-crf", "10", "-pix_fmt", "yuv420p", src]);
+    await runOk("ffmpeg", lightArgs(src, light));
+    const p = await ffprobe(light);
+    expect(p.width).toBe(1280);
+    expect(p.height % 2).toBe(0);
+    expect((await stat(light)).size).toBeLessThan((await stat(src)).size);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

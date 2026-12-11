@@ -135,6 +135,8 @@ headless-demo-recorder inspect out/signup.project --video out/v2.mp4   # 書き�
 | `<name>.openscreen`、`render.json` | `render` | OpenScreen のプロジェクトと、書き出しの記録 |
 | `inspect-sheet.png` | `inspect` | アクションごとに1コマ並べた確認用の画像 |
 
+`render` は `output.path` の書き出しに加えて、同じディレクトリに軽量版 `<base>.light.mp4` を必ず作る（H.264、幅 1280px 以下、CRF 28。GIF の書き出しでも MP4 で作る）。結果の JSON の `lightPath` がそのパス。
+
 各コマンドは stdout に JSON を1つだけ出力する。失敗時の JSON には `stage`、`code`、`retry`（`safe` / `after-fix` / `no`）、`hint` が入る。
 
 コマンドの一覧と、エージェントの作業手順・ガードレールの正本はスキルの `SKILL.md`（このリポジトリでは [`skills/headless-demo-recorder/SKILL.md`](skills/headless-demo-recorder/SKILL.md)）。依頼によって読む手順書は `references/` にある。
