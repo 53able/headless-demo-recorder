@@ -1,9 +1,10 @@
 import { WTerm } from "@wterm/dom";
+import type { TerminalMessage } from "../../../skills/headless-demo-recorder/assets/wterm/protocol.ts";
 
 const terminal = document.querySelector<HTMLElement>(".terminal")!;
 const status = document.querySelector<HTMLElement>("#connection-status")!;
 let ws: WebSocket | undefined;
-const send = (message: object) => {
+const send = (message: TerminalMessage) => {
   if (ws?.readyState === 1) ws.send(JSON.stringify(message));
 };
 const term = new WTerm(terminal, {
@@ -28,7 +29,7 @@ if (!new URLSearchParams(location.search).get("token")) {
     ws.onopen = () => send({ t: "r", cols: term.cols, rows: term.rows });
     ws.onmessage = (event) => {
       term.write(new Uint8Array(event.data));
-      if (!terminal.id) {
+      if (terminal.inert) {
         terminal.inert = false;
         terminal.id = "terminal";
         status.textContent = "";
@@ -37,8 +38,8 @@ if (!new URLSearchParams(location.search).get("token")) {
     };
     // The browser reports rejected upgrades and network failures with the same close code.
     ws.onclose = (event) => disconnected(event.reason ||
-      (terminal.id ? "Lost connection to the recording shell." :
-        "Could not connect to the recording shell. Check the recording URL and server."));
+      (terminal.inert ? "Could not connect to the recording shell. Check the recording URL and server." :
+        "Lost connection to the recording shell."));
   } catch {
     disconnected("Could not initialize the recording terminal.");
   }

@@ -71,6 +71,15 @@ export function versionCheck(tool: keyof typeof TOOL_VERSIONS, ran: boolean, ver
   };
 }
 
+export function wtermCheck(version: string, hasTerminal: boolean): Check {
+  const check = versionCheck("bun", true, version);
+  if (check.ok && hasTerminal) return check;
+  return {
+    name: check.name, ok: false, detail: version,
+    fix: `wterm recording requires Bun ${TOOL_VERSIONS.bun.min} or later with PTY support (found ${version})`,
+  };
+}
+
 /** What a newer release on npm means here, or undefined when nothing is newer. Both cases are worth
  * telling the user every time: a release past `verified` has not been checked with this skill, and an
  * install behind the latest one misses its fixes. */
@@ -102,6 +111,9 @@ export async function npmLatest(tool: string, timeoutMs = 5000): Promise<string 
 export async function doctor(): Promise<Check[]> {
   const checks: Check[] = [];
   const add = (c: Check) => checks.push(c);
+  const bun = wtermCheck(Bun.version, typeof Bun.Terminal === "function");
+  // Only the wterm server requires a PTY. Other recording sources remain available.
+  add(bun.ok ? bun : { name: bun.name, ok: true, detail: bun.detail, warning: bun.fix });
   // Never fails the preflight: a release newer than what is installed or checked becomes a warning.
   const latestOf = async (tool: keyof typeof TOOL_VERSIONS, installed: string): Promise<Check> => {
     const latest = await npmLatest(tool);

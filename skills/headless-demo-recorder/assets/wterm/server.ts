@@ -1,9 +1,8 @@
-import { TOOL_VERSIONS, versionCheck } from "../../scripts/doctor.ts";
+import { wtermCheck } from "../../scripts/doctor.ts";
+import { relayTerminalMessage } from "./protocol.ts";
 
-const bun = versionCheck("bun", true, Bun.version);
-if (!bun.ok || typeof Bun.Terminal !== "function") {
-  throw new Error(`wterm recording requires Bun ${TOOL_VERSIONS.bun.min} or later with PTY support (found ${Bun.version})`);
-}
+const bun = wtermCheck(Bun.version, typeof Bun.Terminal === "function");
+if (!bun.ok) throw new Error(bun.fix);
 
 const cwd = process.argv[2];
 if (!cwd) throw new Error("Pass the working directory for the recorded shell");
@@ -16,9 +15,6 @@ probe.terminal.close();
 
 // A local client can forge Origin. Require the per-run URL as well.
 const token = crypto.randomUUID();
-function validSize(value: unknown): value is number {
-  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 1000;
-}
 type Session = { proc?: ReturnType<typeof Bun.spawn> };
 const server = Bun.serve<Session>({
   hostname: "127.0.0.1",
@@ -67,22 +63,7 @@ const server = Bun.serve<Session>({
         ws.close(1011, "Could not start recording shell");
       }
     },
-    message(ws, msg) {
-      const tty = ws.data.proc?.terminal;
-      if (!tty || typeof msg !== "string") return;
-      try {
-        const message: unknown = JSON.parse(msg);
-        if (!message || typeof message !== "object" || !("t" in message)) return;
-        if (message.t === "i" && "d" in message && typeof message.d === "string") {
-          tty.write(message.d);
-        } else if (message.t === "r" && "cols" in message && "rows" in message &&
-          validSize(message.cols) && validSize(message.rows)) {
-          tty.resize(message.cols, message.rows);
-        }
-      } catch {
-        ws.close(1008, "Invalid terminal message or closed PTY");
-      }
-    },
+    message: relayTerminalMessage,
     close(ws) {
       ws.data.proc?.kill("SIGHUP");
       ws.data.proc?.terminal?.close();

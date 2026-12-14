@@ -4,6 +4,7 @@
 //   /out/*      files under out/ (the exported videos and inspect sheets)
 import { file } from "bun";
 import { join, resolve, sep } from "node:path";
+import { relayTerminalMessage, validSize } from "../../skills/headless-demo-recorder/assets/wterm/protocol.ts";
 import terminal from "./terminal/index.html";
 
 const port = 7681;
@@ -30,7 +31,10 @@ Bun.serve<Session>({
     if (url.pathname === "/pty") {
       // The PTY is a writable shell: refuse pages from any other origin (cross-site WebSocket).
       if (req.headers.get("origin") !== origin) return new Response("forbidden", { status: 403 });
-      const size = (k: string, d: number) => Number(url.searchParams.get(k)) || d;
+      const size = (key: string, fallback: number) => {
+        const value = Number(url.searchParams.get(key));
+        return validSize(value) ? value : fallback;
+      };
       const data = { cols: size("cols", 80), rows: size("rows", 24) };
       return server.upgrade(req, { data }) ? undefined : new Response("upgrade failed", { status: 400 });
     }
@@ -52,12 +56,7 @@ Bun.serve<Session>({
       });
       ws.data.proc.exited.then(() => ws.close());
     },
-    message(ws, msg) {
-      const m = JSON.parse(String(msg)) as { t: "i"; d: string } | { t: "r"; cols: number; rows: number };
-      const t = ws.data.proc?.terminal;
-      if (m.t === "i") t?.write(m.d);
-      else t?.resize(m.cols, m.rows);
-    },
+    message: relayTerminalMessage,
     close(ws) {
       ws.data.proc?.kill();
     },

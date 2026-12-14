@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { agentDesktopVersion, atLeast, latestCheck, TOOL_VERSIONS, versionCheck } from "./doctor.ts";
+import { agentDesktopVersion, atLeast, latestCheck, TOOL_VERSIONS, versionCheck, wtermCheck } from "./doctor.ts";
 
 test("atLeast compares the first x.y.z in tool output", () => {
   expect(atLeast("agent-browser 0.41.1", "0.41.0")).toBe(true);
@@ -57,4 +57,14 @@ test("latestCheck: a release past verified, or ahead of the install, is always a
   expect(behind.warning).toContain("is installed");
   expect(behind.warning).not.toContain("checked with");
   expect(latestCheck("agent-desktop", "", verified).warning).toBeUndefined(); // unknown install: no update hint
+});
+
+test("wterm needs a supported Bun release and PTY support", () => {
+  const { min, verified } = TOOL_VERSIONS.bun;
+  expect(wtermCheck(min, true).ok).toBe(true);
+  expect(wtermCheck(verified, false).fix).toContain("PTY");
+  expect(wtermCheck(verified, false).ok).toBe(false);
+  expect(wtermCheck("1.3.0", true).ok).toBe(false);
+  expect(wtermCheck(`${min}-beta.1`, true).ok).toBe(false);
+  expect(wtermCheck("99.0.0", true).warning).toContain(verified);
 });

@@ -6,7 +6,7 @@
 
 ## 起動と下見
 
-`doctor` の後、録画対象のプロジェクトのルートで起動する。wterm 録画に必要な Bun の版や PTY を起動時に検査する。`<skill-dir>` はスキルの実際のパスに置き換える。
+`doctor` で Bun の版や PTY 対応が wterm の要件を満たさないと表示されたら、端末録画を止めて要件を利用者に伝える。確認後、録画対象のプロジェクトのルートで起動する。wterm 録画に必要な Bun の版や PTY を起動時に検査する。`<skill-dir>` はスキルの実際のパスに置き換える。
 
 ```sh
 sh "<skill-dir>/assets/wterm/start.sh"

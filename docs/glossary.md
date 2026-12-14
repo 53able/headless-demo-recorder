@@ -1,11 +1,11 @@
 # 用語集
 
-型と制約の正本は `skills/headless-demo-recorder/scripts/types.ts`。ここには語の意味だけを書く。
+入力 JSON の形式と制約の正本は `skills/headless-demo-recorder/scripts/types.ts`。ここには語の意味だけを書き、フィールドの一覧は写さない。
 
-- **scenario**：1本の録画の入力 JSON。`source`・`steps`・`edit`・`output` を持つ。
+- **scenario**：1本の録画の入力 JSON。
 - **source**：録画対象。`browser`（agent-browser で操作し録画）、`desktop`（agent-desktop で macOS アプリを操作し openscreen で録画）、`file`（録画済みの動画に後から編集を足す）。
 - **step**：scenario の1手の操作。実行時に操作ログ（action event）を1件残す。
-- **action event / 操作ログ**：`{ tMs, kind, rect, point, caption, redact }`。動画上の時刻と対象要素の矩形。ズーム・マーカー・字幕・ぼかしはすべてここから作る。
+- **action event / 操作ログ**：1手ごとの記録。動画上の時刻と対象要素の矩形を持つ。ズーム・マーカー・字幕・ぼかしはすべてここから作る。
 - **run**：scenario を最初から最後まで一括で実行・録画・書き出しする。
 - **session**：録画を開いたまま `observe` / `act` を1手ずつ行い、`stop` → `render` で書き出す。
 - **composition**：複数の scenario の録画を、`single` / `side-by-side` のシーンで1本に結合する。
