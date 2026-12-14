@@ -20,7 +20,7 @@ scenario.json ─┬─ browser: agent-browser（操作 + WebM 録画 + 要素�
                openscreen export（ヘッドレス）──▶ MP4 / GIF
 ```
 
-ターミナルのコマンドや TUI は [wterm](https://github.com/vercel-labs/wterm) を browser ソースで録画する。[録画手順](skills/headless-demo-recorder/references/terminal.md)に従い、Bun 1.3.5 以上で起動する。端末用のパッケージは録画時に一時ディレクトリに展開する。
+ターミナルのコマンドや TUI は [wterm](https://github.com/vercel-labs/wterm) を browser ソースで録画する。[録画手順](skills/headless-demo-recorder/references/terminal.md)を参照。ビルド済みクライアントを同梱している。
 
 ## 操作ログを使う理由
 
@@ -41,7 +41,7 @@ OpenScreen の `--auto-zoom` は、実際のマウスクリックを手がかり
 
 - macOS
 - Node.js 22.20 以上（スキルの導入に使う `npx skills` のため）
-- bun、ffmpeg
+- `bun`（wterm の録画は 1.3.5 以上。1.4.4 で確認）、ffmpeg
 - `agent-browser`（0.41.0 以上。0.43.0 で確認）、`agent-desktop`（1.3.0 以上。1.3.1 で確認）
   - 確認した版より新しいと、`doctor` は `ok` のまま `warnings` を返す。どちらも版によって挙動が変わるため。
   - `doctor` は実行のたびに npm レジストリ（`registry.npmjs.org`）へ2つのツールの最新版を問い合わせ、確認した版や手元の版より新しい版が出ていれば `warnings` に出す。スキルの手順は作業の最初に必ず `doctor` を実行するので、スキルを使うたびに新しい版に気づける。オフラインのときは問い合わせを諦め、警告なしで続ける。版の数字の正本は `scripts/doctor.ts` の `TOOL_VERSIONS`。

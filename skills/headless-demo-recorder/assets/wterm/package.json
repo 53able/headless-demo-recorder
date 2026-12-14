@@ -1,5 +1,0 @@
-{
-  "name": "recording-terminal",
-  "private": true,
-  "dependencies": { "@wterm/dom": "0.5.7" }
-}

@@ -26,6 +26,8 @@ export function atLeast(text: string, min: string): boolean {
  * a warning, since agent-browser and agent-desktop change behavior between minor versions. Raise `verified`
  * after running those checks with a newer version. */
 export const TOOL_VERSIONS = {
+  // The minimum applies only to wterm recording, which uses Bun's PTY API.
+  bun: { min: "1.3.5", verified: "1.4.4" },
   // 0.43.0 (2026-11-15): bun test (session and ws-constants tests drive the real agent-browser),
   // tests/integration/ab-ports.ts, and the new-tab, ref and WebSocket notes re-measured.
   "agent-browser": { min: "0.41.0", verified: "0.43.0" },

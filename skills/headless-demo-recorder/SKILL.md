@@ -44,7 +44,7 @@ description: ブラウザ、ターミナル（CLI・TUI）、macOS アプリを�
 ## 作業ループ
 
 0. **依頼の形を決め、該当する手順書を読む。** 該当しなければ読まずに1へ進む。
-   - ターミナルでのコマンド操作や TUI を撮るときは、[wterm の手順](references/terminal.md)に従い、専用のシェルを browser ソースで録る。既存の端末には入力しない。
+   - ターミナルのコマンド操作や TUI の録画は [wterm の手順](references/terminal.md) を読む。
    - 手順を事前に決め切れない（画面を見て次の操作を決める、複数のエージェントで同時に録る）: `references/session.md`
    - 録画済みの動画に編集を足す（file ソース）: `references/file-source.md`
    - 2本の録画を1本に並べる・つなぐ（composition）: `references/composition.md`

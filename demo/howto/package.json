@@ -6,6 +6,7 @@
     "@wterm/dom": "0.5.7"
   },
   "scripts": {
+    "build:recording-terminal": "bun build --target browser --minify --outdir ../../skills/headless-demo-recorder/assets/wterm ./recording-terminal/client.ts ./recording-terminal/client.css",
     "typecheck": "bunx tsc --noEmit -p ."
   },
   "devDependencies": {

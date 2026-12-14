@@ -1,6 +1,6 @@
 {
   "name": "terminal",
-  "source": { "type": "browser", "url": "http://127.0.0.1:7681/", "viewport": [1280, 800] },
+  "source": { "type": "browser", "url": "http://127.0.0.1:0/", "viewport": [1280, 800] },
   "steps": [
     { "action": "fill", "target": "#terminal textarea", "value": "echo \"Hello from wterm\"", "waitMs": 1200 },
     { "action": "press", "key": "Enter", "waitMs": 2000 }
