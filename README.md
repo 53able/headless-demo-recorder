@@ -20,7 +20,7 @@ scenario.json ─┬─ browser: agent-browser（操作 + WebM 録画 + 要素�
                openscreen export（ヘッドレス）──▶ MP4 / GIF
 ```
 
-ターミナルのコマンドや TUI は [wterm](https://github.com/vercel-labs/wterm) を browser ソースで録画する。[録画手順](skills/headless-demo-recorder/references/terminal.md)に従い、一時ディレクトリにだけ端末用のパッケージを展開する。
+ターミナルのコマンドや TUI は [wterm](https://github.com/vercel-labs/wterm) を browser ソースで録画する。[録画手順](skills/headless-demo-recorder/references/terminal.md)に従い、Bun 1.3.5 以上で起動する。端末用のパッケージは録画時に一時ディレクトリに展開する。
 
 ## 操作ログを使う理由
 
