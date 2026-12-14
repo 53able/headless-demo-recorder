@@ -1,6 +1,6 @@
 ---
 name: headless-demo-recorder
-description: ブラウザや macOS アプリをヘッドレスで操作しながら録画し、ズーム・マーカー・字幕・ぼかしを付けた MP4/GIF のデモ動画を人手を介さずに作る。録画を開いたまま画面を観察して次の操作を1手ずつ決めることも、複数のエージェントがそれぞれの録画を同時に操作して1本に結合することも、録画済みの動画に後から編集を足すこともできる。Use when the user asks for a demo, walkthrough, or screen-recording video of a web page or a macOS app, wants agents to operate apps while being recorded, or wants zoom/captions/blur added to an existing screen recording. Don't use for live screen sharing, manual GUI video editing, physical mouse/drag input, or recording outside macOS.
+description: ブラウザ、ターミナル（CLI・TUI）、macOS アプリをヘッドレスで操作しながら録画し、ズーム・マーカー・字幕・ぼかしを付けた MP4/GIF のデモ動画を人手を介さずに作る。録画を開いたまま画面を観察して次の操作を1手ずつ決めることも、複数のエージェントがそれぞれの録画を同時に操作して1本に結合することも、録画済みの動画に後から編集を足すこともできる。Use when the user asks for a demo, walkthrough, or screen-recording video of a web page, terminal command, CLI, TUI, or macOS app, wants agents to operate apps while being recorded, or wants zoom/captions/blur added to an existing screen recording. Don't use for live screen sharing, manual GUI video editing, physical mouse/drag input, or recording outside macOS.
 ---
 
 # headless-demo-recorder
@@ -44,6 +44,7 @@ description: ブラウザや macOS アプリをヘッドレスで操作しなが
 ## 作業ループ
 
 0. **依頼の形を決め、該当する手順書を読む。** 該当しなければ読まずに1へ進む。
+   - ターミナルでのコマンド操作や TUI を撮るときは、[wterm の手順](references/terminal.md)に従い、専用のシェルを browser ソースで録る。既存の端末には入力しない。
    - 手順を事前に決め切れない（画面を見て次の操作を決める、複数のエージェントで同時に録る）: `references/session.md`
    - 録画済みの動画に編集を足す（file ソース）: `references/file-source.md`
    - 2本の録画を1本に並べる・つなぐ（composition）: `references/composition.md`
@@ -112,7 +113,7 @@ Codex で `doctor` の権限項目が `Operation not permitted`、または `ren
   - 確認したうえで無害なステップ（計算機の「すべて消去」など）は、**そのステップに** `"allowDestructive": true` を付ける。
   - シナリオ全体に付ける `allowDestructive` は、実際にその操作を行うデモに限る。必ず利用者の承認を得てから使う。
   - 判定は単語リストによる推定にすぎない。`check` を通過しても、そのステップが安全だとは保証されない。
-- Terminal.app への入力は `--allow-app com.apple.Terminal` を明示したときだけ通る。打ち込んだ文字はシェルでコマンドとして実行され、`check` はその中身を検査しない。使うのは利用者がターミナルの操作を頼んだときに限り、打つコマンドは事前に利用者に示す。
+- 利用者が Terminal.app 自体の UI を明示的に指定した場合に限り、desktop で録る。Terminal.app への入力は `--allow-app com.apple.Terminal` を明示したときだけ通る。打ち込んだ文字はシェルでコマンドとして実行され、`check` はその中身を検査しない。使うのは利用者がターミナルの操作を頼んだときに限り、打つコマンドは事前に利用者に示す。
   - 入力のたびに次を確かめ、満たさなければ `APP_NOT_ALLOWED` で止まる。Terminal.app のウィンドウが録画中の1つだけで、タブも1つだけであること。録画の開始時に、そのタブがシェルのプロンプトで待機していること。この CLI 自身が Terminal.app の中で動いていないこと。その配下で tmux・screen・ssh などが動いていないこと。`fill` の値に改行が無いこと（実行は `press return` で分ける）。ウィンドウや tmux を閉じるのは利用者に頼む。
 - agent-desktop はヘッドレスで動く。利用者が物理入力を許可しない限り、`--headed` を付けない。
 - デスクトップ録画は実際のウィンドウを録る。上に重なった通知も映り込む。
