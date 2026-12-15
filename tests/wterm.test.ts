@@ -3,18 +3,27 @@ import { resolve } from "node:path";
 
 const skill = resolve(import.meta.dir, "../skills/headless-demo-recorder");
 
+// Starts the server in a child process after `setup` has changed that process's runtime.
+function startAfter(setup: string) {
+  const script = `${setup}\nawait import("./assets/wterm/server.ts");`;
+  return Bun.spawnSync([process.execPath, "-e", script, "server.ts", "."], { cwd: skill, timeout: 5000 });
+}
+
 test("wterm refuses an unsupported Bun before printing a recording URL", () => {
-  // Bun.version is read-only. Raise the minimum only in this child process.
-  const script = `
+  // Bun.version is read-only. Raise the minimum only in the child process.
+  const result = startAfter(`
     import { TOOL_VERSIONS } from "./scripts/doctor.ts";
     TOOL_VERSIONS.bun.min = "999.0.0";
-    await import("./assets/wterm/server.ts");
-  `;
-  const result = Bun.spawnSync([process.execPath, "-e", script, "server.ts", "."], {
-    cwd: skill, timeout: 5000,
-  });
+  `);
   expect(result.exitCode).not.toBe(0);
   expect(result.stderr.toString()).toContain("requires Bun 999.0.0");
+  expect(result.stdout.toString()).toBe("");
+});
+
+test("wterm stops before printing a recording URL when no PTY can be allocated", () => {
+  const result = startAfter(`Bun.spawn = () => ({ terminal: undefined, exited: Promise.resolve(0) });`);
+  expect(result.exitCode).not.toBe(0);
+  expect(result.stderr.toString()).toContain("Bun could not allocate a PTY");
   expect(result.stdout.toString()).toBe("");
 });
 
