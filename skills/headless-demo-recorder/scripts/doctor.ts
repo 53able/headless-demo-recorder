@@ -26,6 +26,8 @@ export function atLeast(text: string, min: string): boolean {
  * a warning, since agent-browser and agent-desktop change behavior between minor versions. Raise `verified`
  * after running those checks with a newer version. */
 export const TOOL_VERSIONS = {
+  // The minimum applies only to wterm recording, which uses Bun's PTY API.
+  bun: { min: "1.3.5", verified: "1.4.4" },
   // 0.43.0 (2026-11-15): bun test (session and ws-constants tests drive the real agent-browser),
   // tests/integration/ab-ports.ts, and the new-tab, ref and WebSocket notes re-measured.
   "agent-browser": { min: "0.41.0", verified: "0.43.0" },
@@ -69,6 +71,15 @@ export function versionCheck(tool: keyof typeof TOOL_VERSIONS, ran: boolean, ver
   };
 }
 
+export function wtermCheck(version: string, hasTerminal: boolean): Check {
+  const check = versionCheck("bun", true, version);
+  if (check.ok && hasTerminal) return check;
+  return {
+    name: check.name, ok: false, detail: version,
+    fix: `wterm recording requires Bun ${TOOL_VERSIONS.bun.min} or later with PTY support (found ${version})`,
+  };
+}
+
 /** What a newer release on npm means here, or undefined when nothing is newer. Both cases are worth
  * telling the user every time: a release past `verified` has not been checked with this skill, and an
  * install behind the latest one misses its fixes. */
@@ -100,6 +111,9 @@ export async function npmLatest(tool: string, timeoutMs = 5000): Promise<string 
 export async function doctor(): Promise<Check[]> {
   const checks: Check[] = [];
   const add = (c: Check) => checks.push(c);
+  const bun = wtermCheck(Bun.version, typeof Bun.Terminal === "function");
+  // Only the wterm server requires a PTY. Other recording sources remain available.
+  add(bun.ok ? bun : { name: bun.name, ok: true, detail: bun.detail, warning: bun.fix });
   // Never fails the preflight: a release newer than what is installed or checked becomes a warning.
   const latestOf = async (tool: keyof typeof TOOL_VERSIONS, installed: string): Promise<Check> => {
     const latest = await npmLatest(tool);

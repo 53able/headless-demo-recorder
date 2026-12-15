@@ -1,0 +1,5 @@
+@import "@wterm/dom/css";
+html, body { margin: 0; height: 100%; background: #1e1e2e; }
+.terminal { height: 100%; --term-font-size: 25px; --term-row-height: 30px; --term-bg: #1e1e2e; --term-fg: #e6e6e6; }
+#connection-status { position: absolute; top: 0; left: 0; margin: 0; padding: 0.5rem; color: #fff; background: #1e1e2e; font: 1rem monospace; }
+#connection-status:empty { display: none; }

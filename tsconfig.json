@@ -4,5 +4,5 @@
     "strict": true, "noEmit": true, "types": ["bun"], "skipLibCheck": true,
     "allowImportingTsExtensions": true, "noUncheckedIndexedAccess": true
   },
-  "include": ["skills/headless-demo-recorder/scripts", "tests"]
+  "include": ["skills/headless-demo-recorder/scripts", "skills/headless-demo-recorder/assets/wterm/server.ts", "tests"]
 }

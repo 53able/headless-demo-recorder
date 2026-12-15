@@ -1,8 +1,9 @@
 import { WTerm } from "@wterm/dom";
+import { sendTerminalMessage, type TerminalMessage } from "../../../skills/headless-demo-recorder/assets/wterm/protocol.ts";
 
 const el = document.getElementById("terminal")!;
 let ws: WebSocket | undefined;
-const send = (m: object) => ws?.readyState === 1 && ws.send(JSON.stringify(m));
+const send = (m: TerminalMessage) => sendTerminalMessage(ws, m);
 const term = new WTerm(el, {
   onData: (d) => send({ t: "i", d }),
   onResize: (cols, rows) => send({ t: "r", cols, rows }),
