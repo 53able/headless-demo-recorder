@@ -1,12 +1,10 @@
 import { WTerm } from "@wterm/dom";
-import type { TerminalMessage } from "../../../skills/headless-demo-recorder/assets/wterm/protocol.ts";
+import { sendTerminalMessage, type TerminalMessage } from "../../../skills/headless-demo-recorder/assets/wterm/protocol.ts";
 
 const terminal = document.querySelector<HTMLElement>(".terminal")!;
 const status = document.querySelector<HTMLElement>("#connection-status")!;
 let ws: WebSocket | undefined;
-const send = (message: TerminalMessage) => {
-  if (ws?.readyState === 1) ws.send(JSON.stringify(message));
-};
+const send = (message: TerminalMessage) => sendTerminalMessage(ws, message);
 const term = new WTerm(terminal, {
   onData: (data) => send({ t: "i", d: data }),
   onResize: (cols, rows) => send({ t: "r", cols, rows }),

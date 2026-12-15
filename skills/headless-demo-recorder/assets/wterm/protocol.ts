@@ -2,6 +2,11 @@ export type TerminalMessage =
   | { t: "i"; d: string }
   | { t: "r"; cols: number; rows: number };
 
+/** Sends from a terminal page. Input typed before the socket opens or after it closes is dropped. */
+export function sendTerminalMessage(ws: Pick<WebSocket, "readyState" | "send"> | undefined, message: TerminalMessage) {
+  if (ws?.readyState === 1) ws.send(JSON.stringify(message));
+}
+
 export function validSize(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 1000;
 }
